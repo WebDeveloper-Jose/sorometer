@@ -91,6 +91,8 @@ Arguments are `type:value` strings (`u32:1`, `i128:-5`, `symbol:abc`, `string:hi
     baseline: base/sorometer-report.json   # optional, e.g. downloaded from main
 ```
 
+In a monorepo, add `working-directory: contracts` and the paths above are read from that directory. See [docs/modules/action.md](docs/modules/action.md#monorepos).
+
 ## How it works
 
 ```mermaid
