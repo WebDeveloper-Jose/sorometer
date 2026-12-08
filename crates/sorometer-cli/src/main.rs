@@ -10,6 +10,8 @@ use sorometer_report::{
     Format, Report,
 };
 
+mod color;
+
 const STARTER: &str = include_str!("starter.toml");
 
 /// `sorometer x.y.z (soroban-sdk a.b.c)`: measurements depend on the Soroban
@@ -120,10 +122,14 @@ fn print_result(
     format: Format,
     quiet: bool,
 ) -> bool {
+    let colour = format != Format::Json && color::for_stdout();
     if quiet && format != Format::Json {
-        print!("{}", render_findings(findings, format));
+        print!(
+            "{}",
+            color::paint(&render_findings(findings, format), colour)
+        );
     } else {
-        println!("{}", rendered());
+        println!("{}", color::paint(&rendered(), colour));
     }
     !findings.iter().any(|f| f.kind == FindingKind::Failure)
 }

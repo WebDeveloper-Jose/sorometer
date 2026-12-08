@@ -84,7 +84,10 @@ fn budget_overrun_exits_1() {
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&out.stdout).contains("over its budget of 1"));
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("over its budget of 1"));
+    // stdout is a pipe here, so the FAIL line has no colour codes.
+    assert!(!stdout.contains('\x1b'), "{stdout:?}");
 }
 
 #[test]
