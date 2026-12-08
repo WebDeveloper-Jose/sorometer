@@ -19,6 +19,8 @@ cargo install --locked stellar-cli
 cargo run -p sorometer-cli -- run -c examples/sorometer.toml --budget examples/budget.toml
 ```
 
+Or open the repository in a dev container (VS Code "Reopen in Container", or a GitHub Codespace). [`.devcontainer/`](.devcontainer) installs Rust with the `wasm32v1-none` target, the Stellar CLI version CI uses and mdBook, so the commands above work as they are. When CI moves to a new Stellar CLI, update `STELLAR_CLI_VERSION` in `.devcontainer/setup.sh` too.
+
 ## Modules
 
 Every issue and PR carries one `module:*` label. The labeler adds it to PRs from the paths they touch ([`.github/labeler.yml`](.github/labeler.yml)).
