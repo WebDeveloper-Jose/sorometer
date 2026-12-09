@@ -48,10 +48,37 @@ jobs:
           cargo test
           stellar contract build
       - name: Run sorometer through the action
+        id: sorometer
         uses: ./
         with:
           config: examples/sorometer.toml
           budget: examples/budget.toml
+      - name: Outputs on success
+        env:
+          FAILED: ${{ steps.sorometer.outputs.failed }}
+          FINDINGS: ${{ steps.sorometer.outputs.findings }}
+        run: |
+          test "$FAILED" = false
+          [[ "$FINDINGS" =~ ^[0-9]+$ ]]
+      - name: A budget the examples cannot meet
+        run: printf '[calls."counter steady increment"]\ninstructions = 1\n' > "$RUNNER_TEMP/tight-budget.toml"
+      - name: Run sorometer over budget
+        id: over-budget
+        continue-on-error: true
+        uses: ./
+        with:
+          config: examples/sorometer.toml
+          budget: ${{ runner.temp }}/tight-budget.toml
+          output: ${{ runner.temp }}/over-budget.json
+      - name: Outputs on failure
+        env:
+          OUTCOME: ${{ steps.over-budget.outcome }}
+          FAILED: ${{ steps.over-budget.outputs.failed }}
+          FINDINGS: ${{ steps.over-budget.outputs.findings }}
+        run: |
+          test "$OUTCOME" = failure
+          test "$FAILED" = true
+          test "$FINDINGS" -ge 1
       - name: Run sorometer from a subdirectory
         uses: ./
         with:
