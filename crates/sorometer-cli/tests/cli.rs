@@ -88,6 +88,55 @@ fn budget_overrun_exits_1() {
 }
 
 #[test]
+fn quiet_prints_only_findings() {
+    let dir = scratch("quiet");
+    let config = dir.join("sorometer.toml");
+    let budget = dir.join("budget.toml");
+    fs::write(&config, TRANSFER).unwrap();
+    fs::write(&budget, "[calls.transfer]\ninstructions = 1\n").unwrap();
+    let run = |extra: &[&str]| {
+        bin()
+            .args(["run", "-c"])
+            .arg(&config)
+            .args(extra)
+            .output()
+            .unwrap()
+    };
+
+    // A failing check: the finding and nothing else, exit code kept.
+    for format in ["table", "markdown"] {
+        let out = run(&[
+            "--quiet",
+            "--format",
+            format,
+            "--budget",
+            budget.to_str().unwrap(),
+        ]);
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        assert_eq!(out.status.code(), Some(1), "{stdout}");
+        assert!(stdout.contains("FAIL:"), "{stdout}");
+        assert!(stdout.contains("over its budget of 1"), "{stdout}");
+        assert!(!stdout.contains("CPU instructions"), "{stdout}");
+        assert!(
+            stdout
+                .lines()
+                .all(|l| l.contains("FAIL:") || l.contains("warning:")),
+            "{stdout}"
+        );
+    }
+
+    // Clean: nothing at all.
+    let out = run(&["-q"]);
+    assert!(out.status.success());
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "");
+
+    // JSON ignores --quiet.
+    let out = run(&["--quiet", "--format", "json"]);
+    assert!(out.status.success());
+    assert!(String::from_utf8_lossy(&out.stdout).contains("\"measurements\""));
+}
+
+#[test]
 fn bad_scenario_exits_2_with_the_reason() {
     let dir = scratch("bad");
     let config = dir.join("sorometer.toml");

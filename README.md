@@ -134,6 +134,7 @@ flowchart LR
 | `--tolerance` | `5` | Allowed growth over the baseline, in percent |
 | `--warn-at` | `80` | Warn when a call uses this share of a network limit, in percent |
 | `--format` | `table` | `table`, `markdown` or `json` |
+| `-q, --quiet` | off | Print only the findings (nothing when clean); the exit code is unchanged. Ignored with `--format json` |
 | `--allow-errors` | off | Report failing calls without failing the run |
 
 `sorometer compare base.json pr.json` runs the same checks on two saved reports and shows each call's before and after values with the change, so improvements show as well as regressions. Here a token transfer moved a larger amount and a call was added:

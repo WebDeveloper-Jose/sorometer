@@ -182,20 +182,29 @@ fn markdown(report: &Report) -> String {
     out.join("\n")
 }
 
+/// The findings from `budget::check` alone, one per line: what `--quiet`
+/// prints. Empty when there are none.
+pub fn render_findings(findings: &[Finding], format: Format) -> String {
+    let bullet = if format == Format::Markdown { "- " } else { "" };
+    findings
+        .iter()
+        .map(|f| {
+            let mark = match f.kind {
+                FindingKind::Warning => "warning",
+                FindingKind::Failure => "FAIL",
+            };
+            format!("{bullet}{mark}: {}\n", f.message)
+        })
+        .collect()
+}
+
 /// Appends the findings from `budget::check` under a rendered table.
 fn push_findings(out: &mut String, findings: &[Finding], format: Format) {
     if findings.is_empty() {
         return;
     }
     out.push_str("\n\n");
-    for f in findings {
-        let mark = match f.kind {
-            FindingKind::Warning => "warning",
-            FindingKind::Failure => "FAIL",
-        };
-        let bullet = if format == Format::Markdown { "- " } else { "" };
-        out.push_str(&format!("{bullet}{mark}: {}\n", f.message));
-    }
+    out.push_str(&render_findings(findings, format));
 }
 
 /// Renders a report, followed by any findings from `budget::check`.
@@ -440,6 +449,29 @@ mod tests {
             render_diff(&base, &now, &[], Format::Json),
             render(&now, &[], Format::Json)
         );
+    }
+
+    #[test]
+    fn findings_alone_are_one_per_line() {
+        let findings = [
+            Finding {
+                kind: FindingKind::Failure,
+                message: "`a` grew".into(),
+            },
+            Finding {
+                kind: FindingKind::Warning,
+                message: "`b` is close".into(),
+            },
+        ];
+        assert_eq!(
+            render_findings(&findings, Format::Table),
+            "FAIL: `a` grew\nwarning: `b` is close\n"
+        );
+        assert_eq!(
+            render_findings(&findings, Format::Markdown),
+            "- FAIL: `a` grew\n- warning: `b` is close\n"
+        );
+        assert_eq!(render_findings(&[], Format::Table), "");
     }
 
     #[test]

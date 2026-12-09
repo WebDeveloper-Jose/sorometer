@@ -6,7 +6,8 @@ use std::{fs, path::PathBuf, process::ExitCode, sync::OnceLock};
 use clap::{Parser, Subcommand};
 use sorometer_core::Scenario;
 use sorometer_report::{
-    check, render, render_diff, Budget, CheckOptions, FindingKind, Format, Report,
+    check, render, render_diff, render_findings, Budget, CheckOptions, Finding, FindingKind,
+    Format, Report,
 };
 
 const STARTER: &str = include_str!("starter.toml");
@@ -42,6 +43,10 @@ struct CheckArgs {
     /// Output format: table, markdown or json.
     #[arg(long, default_value = "table")]
     format: String,
+    /// Print only the findings, and nothing when every check passed. The exit
+    /// code is unchanged. Ignored with `--format json`.
+    #[arg(short, long)]
+    quiet: bool,
 }
 
 #[derive(Subcommand)]
@@ -107,10 +112,30 @@ fn format_of(name: &str) -> Result<Format, String> {
         .ok_or_else(|| format!("unknown format `{name}` (table, markdown or json)"))
 }
 
-fn report_and_check(report: &Report, options: &CheckOptions, format: Format) -> bool {
-    let findings = check(report, options);
-    println!("{}", render(report, &findings, format));
+/// Prints the rendered output, or with `--quiet` only the findings, and
+/// returns whether every check passed.
+fn print_result(
+    rendered: impl FnOnce() -> String,
+    findings: &[Finding],
+    format: Format,
+    quiet: bool,
+) -> bool {
+    if quiet && format != Format::Json {
+        print!("{}", render_findings(findings, format));
+    } else {
+        println!("{}", rendered());
+    }
     !findings.iter().any(|f| f.kind == FindingKind::Failure)
+}
+
+fn report_and_check(report: &Report, options: &CheckOptions, format: Format, quiet: bool) -> bool {
+    let findings = check(report, options);
+    print_result(
+        || render(report, &findings, format),
+        &findings,
+        format,
+        quiet,
+    )
 }
 
 fn run(cli: Cli) -> Result<bool, String> {
@@ -146,7 +171,7 @@ fn run(cli: Cli) -> Result<bool, String> {
                 warn_at_pct: check.warn_at,
                 fail_on_error: !allow_errors,
             };
-            Ok(report_and_check(&report, &options, format))
+            Ok(report_and_check(&report, &options, format, check.quiet))
         }
         Command::Compare {
             baseline,
@@ -163,8 +188,12 @@ fn run(cli: Cli) -> Result<bool, String> {
                 ..Default::default()
             };
             let findings = sorometer_report::check(&current, &options);
-            println!("{}", render_diff(&baseline, &current, &findings, format));
-            Ok(!findings.iter().any(|f| f.kind == FindingKind::Failure))
+            Ok(print_result(
+                || render_diff(&baseline, &current, &findings, format),
+                &findings,
+                format,
+                check.quiet,
+            ))
         }
         Command::Init { path, force } => {
             if path.exists() && !force {
