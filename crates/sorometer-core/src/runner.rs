@@ -100,13 +100,12 @@ pub fn run(scenario: &Scenario) -> Result<Report, RunError> {
         let sac = env.register_stellar_asset_contract_v2(names[&token.admin].clone());
         let client = StellarAssetClient::new(&env, &sac.address());
         for (holder, amount) in &token.mint {
-            catch_unwind(AssertUnwindSafe(|| {
-                client.mint(&names[holder], &i128::from(*amount))
-            }))
-            .map_err(|e| RunError::Mint {
-                token: token.name.clone(),
-                message: panic_message(e),
-            })?;
+            catch_unwind(AssertUnwindSafe(|| client.mint(&names[holder], amount))).map_err(
+                |e| RunError::Mint {
+                    token: token.name.clone(),
+                    message: panic_message(e),
+                },
+            )?;
         }
         names.insert(token.name.clone(), sac.address());
     }
@@ -303,6 +302,31 @@ args = ["@bob"]
         assert!(transfer.resources.write_entries > 0);
         assert!(transfer.fee.total > 0);
         assert!(transfer.resources.contract_events_size_bytes > 0);
+    }
+
+    #[test]
+    fn mints_amounts_above_i64() {
+        let scenario = Scenario::parse(
+            r#"
+accounts = ["alice", "bob"]
+
+[[tokens]]
+name = "usdc"
+admin = "alice"
+mint = { alice = "100_000_000_000_000_000_000" }
+
+[[calls]]
+name = "transfer"
+contract = "usdc"
+function = "transfer"
+args = ["@alice", "@bob", "i128:90_000_000_000_000_000_000"]
+"#,
+        )
+        .unwrap();
+        let report = run(&scenario).unwrap();
+        // The transfer is more than i64::MAX, so it only succeeds when the
+        // whole amount was minted.
+        assert_eq!(report.measurements[0].outcome, Outcome::Ok);
     }
 
     #[test]

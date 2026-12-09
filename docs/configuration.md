@@ -12,7 +12,7 @@
 | `[[tokens]]` | table | | A Stellar Asset Contract. Needs no WASM |
 | `tokens.name` | name | required | Refer to it as `@name`, or use it as a call's `contract` |
 | `tokens.admin` | account name | required | Must be listed in `accounts` |
-| `tokens.mint` | table of name to integer | `{}` | Balances to mint, in the token's smallest unit |
+| `tokens.mint` | table of name to integer or string | `{}` | Balances to mint, in the token's smallest unit. Above `i64::MAX` (about 9.2e18), write the amount as a string: `{ alice = "100_000_000_000_000_000_000" }` |
 | `[[contracts]]` | table | | A contract deployed from WASM |
 | `contracts.name` | name | required | Refer to it as `@name` |
 | `contracts.wasm` | path | required | Relative to the scenario file |
