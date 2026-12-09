@@ -91,6 +91,8 @@ Arguments are `type:value` strings (`u32:1`, `i128:-5`, `symbol:abc`, `string:hi
     baseline: base/sorometer-report.json   # optional, e.g. downloaded from main
 ```
 
+In a monorepo, add `working-directory: contracts` and the paths above are read from that directory. See [docs/modules/action.md](docs/modules/action.md#monorepos).
+
 A complete two-job workflow (save a baseline on `main`, compare on pull requests) is in [docs/ci.md](docs/ci.md).
 
 ## How it works
@@ -136,7 +138,10 @@ flowchart LR
 | `--tolerance` | `5` | Allowed growth over the baseline, in percent |
 | `--warn-at` | `80` | Warn when a call uses this share of a network limit, in percent |
 | `--format` | `table` | `table`, `markdown` or `json` |
+| `-q, --quiet` | off | Print only the findings (nothing when clean); the exit code is unchanged. Ignored with `--format json` |
 | `--allow-errors` | off | Report failing calls without failing the run |
+
+On a terminal, FAIL lines are red and warnings yellow. Piped output and `NO_COLOR=1` stay plain.
 
 `sorometer compare base.json pr.json` runs the same checks on two saved reports and shows each call's before and after values with the change, so improvements show as well as regressions. Here a token transfer moved a larger amount and a call was added:
 

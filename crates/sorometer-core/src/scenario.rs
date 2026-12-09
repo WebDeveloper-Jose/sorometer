@@ -6,7 +6,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 use thiserror::Error;
 
 use crate::args::{is_symbol, parse_arg, Arg, ArgError};
@@ -66,8 +66,36 @@ pub struct TokenSpec {
     /// Account that administers the token; must be listed in `accounts`.
     pub admin: String,
     /// Balances to mint, by account name, in the token's smallest unit.
-    #[serde(default)]
-    pub mint: BTreeMap<String, i64>,
+    /// Each is a TOML integer or, for amounts above `i64::MAX`, a string
+    /// such as `"100_000_000_000_000_000_000"`.
+    #[serde(default, deserialize_with = "mint_amounts")]
+    pub mint: BTreeMap<String, i128>,
+}
+
+/// A mint amount as written: TOML integers stop at `i64::MAX`, so larger
+/// balances are written as strings.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Amount {
+    Int(i64),
+    Text(String),
+}
+
+fn mint_amounts<'de, D: Deserializer<'de>>(d: D) -> Result<BTreeMap<String, i128>, D::Error> {
+    BTreeMap::<String, Amount>::deserialize(d)?
+        .into_iter()
+        .map(|(holder, amount)| {
+            let value = match amount {
+                Amount::Int(n) => i128::from(n),
+                Amount::Text(t) => t.replace('_', "").parse().map_err(|_| {
+                    serde::de::Error::custom(format!(
+                        "mint amount for `{holder}`: `{t}` is not a valid i128"
+                    ))
+                })?,
+            };
+            Ok((holder, value))
+        })
+        .collect()
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -297,6 +325,47 @@ args = ["@bob", "@alice", "i128:10"]
         assert_eq!(s.calls[1].repeat, 1);
         assert_eq!(s.calls[1].expect, Expect::Ok);
         assert_eq!(s.ledger.timestamp, 1_700_000_000);
+    }
+
+    #[test]
+    fn mint_amounts_are_integers_or_strings() {
+        let s = Scenario::parse(
+            r#"
+accounts = ["alice", "bob"]
+
+[[tokens]]
+name = "usdc"
+admin = "alice"
+mint = { alice = 1_000, bob = "100_000_000_000_000_000_000" }
+
+[[calls]]
+name = "decimals"
+contract = "usdc"
+function = "decimals"
+"#,
+        )
+        .unwrap();
+        assert_eq!(s.tokens[0].mint["alice"], 1_000);
+        assert_eq!(s.tokens[0].mint["bob"], 100_000_000_000_000_000_000);
+
+        let err = Scenario::parse(
+            r#"
+accounts = ["alice"]
+
+[[tokens]]
+name = "usdc"
+admin = "alice"
+mint = { alice = "lots" }
+
+[[calls]]
+name = "decimals"
+contract = "usdc"
+function = "decimals"
+"#,
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("`lots` is not a valid i128"), "{err}");
     }
 
     fn err(text: &str) -> String {

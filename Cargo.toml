@@ -12,6 +12,9 @@ exclude = ["examples"]
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
+# The oldest Rust that builds the workspace: soroban-sdk 30 needs 1.91.
+# CI tests it in the `msrv` job; raise both together.
+rust-version = "1.91"
 license = "Apache-2.0"
 repository = "https://github.com/sorocon-labs/sorometer"
 

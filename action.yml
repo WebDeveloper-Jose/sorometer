@@ -5,6 +5,9 @@ branding:
   color: blue
 
 inputs:
+  working-directory:
+    description: Directory to run sorometer in. config, baseline, budget and output are relative to it
+    default: "."
   config:
     description: Scenario file
     default: sorometer.toml
@@ -26,8 +29,14 @@ inputs:
 
 outputs:
   report:
-    description: Path of the JSON report
+    description: Path of the JSON report, relative to working-directory
     value: ${{ inputs.output }}
+  failed:
+    description: "\"true\" when a check failed or the run could not complete, otherwise \"false\""
+    value: ${{ steps.run.outputs.failed }}
+  findings:
+    description: Number of findings (failures and warnings)
+    value: ${{ steps.run.outputs.findings }}
 
 runs:
   using: composite
@@ -36,7 +45,9 @@ runs:
       shell: bash
       run: cargo install --locked --path "$GITHUB_ACTION_PATH/crates/sorometer-cli" --root "$RUNNER_TEMP/sorometer"
     - name: Run sorometer
+      id: run
       shell: bash
+      working-directory: ${{ inputs.working-directory }}
       env:
         CONFIG: ${{ inputs.config }}
         BASELINE: ${{ inputs.baseline }}
@@ -53,4 +64,13 @@ runs:
         # shellcheck disable=SC2206
         if [ -n "$EXTRA" ]; then cmd+=($EXTRA); fi
         { echo "### sorometer"; echo; } >> "$GITHUB_STEP_SUMMARY"
-        "${cmd[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+        log=$(mktemp)
+        # Set the outputs before failing the step, so later steps can read them.
+        set +e
+        "${cmd[@]}" | tee -a "$GITHUB_STEP_SUMMARY" "$log"
+        code=${PIPESTATUS[0]}
+        set -e
+        findings=$(grep -cE '^- (FAIL|warning): ' "$log" || true)
+        if [ "$code" -eq 0 ]; then failed=false; else failed=true; fi
+        { echo "failed=$failed"; echo "findings=$findings"; } >> "$GITHUB_OUTPUT"
+        exit "$code"

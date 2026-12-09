@@ -3,6 +3,7 @@ name = "sorometer-core"
 description = "Scenario loading and the Soroban host runner behind sorometer"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
