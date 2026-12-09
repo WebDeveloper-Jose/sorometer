@@ -137,6 +137,8 @@ flowchart LR
 | `-q, --quiet` | off | Print only the findings (nothing when clean); the exit code is unchanged. Ignored with `--format json` |
 | `--allow-errors` | off | Report failing calls without failing the run |
 
+On a terminal, FAIL lines are red and warnings yellow. Piped output and `NO_COLOR=1` stay plain.
+
 `sorometer compare base.json pr.json` runs the same checks on two saved reports and shows each call's before and after values with the change, so improvements show as well as regressions. Here a token transfer moved a larger amount and a call was added:
 
 ```text
