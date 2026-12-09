@@ -4,7 +4,7 @@
 
 | Tool | Needed for |
 |---|---|
-| [Rust](https://rustup.rs) stable | Building sorometer |
+| [Rust](https://rustup.rs) 1.91 or newer | Building sorometer |
 | [Stellar CLI](https://developers.stellar.org/docs/tools/cli) and the `wasm32v1-none` target | Building the contract WASM you profile |
 
 sorometer itself never talks to a network.

@@ -3,6 +3,7 @@ name = "sorometer-report"
 description = "Report model, renderers and budget checks for sorometer"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 

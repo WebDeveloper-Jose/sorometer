@@ -3,6 +3,7 @@ name = "sorometer-cli"
 description = "Measure what Soroban contract calls cost and fail CI when they grow"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
