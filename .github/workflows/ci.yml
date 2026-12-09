@@ -52,6 +52,15 @@ jobs:
         with:
           config: examples/sorometer.toml
           budget: examples/budget.toml
+      - name: Run sorometer from a subdirectory
+        uses: ./
+        with:
+          working-directory: examples
+          config: sorometer.toml
+          budget: budget.toml
+          output: sorometer-report.json
+      - name: The report was written in the working directory
+        run: test -s examples/sorometer-report.json
       - uses: actions/upload-artifact@v7
         with:
           name: sorometer-report

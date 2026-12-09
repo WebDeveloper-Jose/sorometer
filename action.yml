@@ -5,6 +5,9 @@ branding:
   color: blue
 
 inputs:
+  working-directory:
+    description: Directory to run sorometer in. config, baseline, budget and output are relative to it
+    default: "."
   config:
     description: Scenario file
     default: sorometer.toml
@@ -26,7 +29,7 @@ inputs:
 
 outputs:
   report:
-    description: Path of the JSON report
+    description: Path of the JSON report, relative to working-directory
     value: ${{ inputs.output }}
 
 runs:
@@ -37,6 +40,7 @@ runs:
       run: cargo install --locked --path "$GITHUB_ACTION_PATH/crates/sorometer-cli" --root "$RUNNER_TEMP/sorometer"
     - name: Run sorometer
       shell: bash
+      working-directory: ${{ inputs.working-directory }}
       env:
         CONFIG: ${{ inputs.config }}
         BASELINE: ${{ inputs.baseline }}
